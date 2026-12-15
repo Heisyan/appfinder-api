@@ -1,0 +1,4 @@
+fastapi==0.115.14
+uvicorn[standard]==0.32.1
+PySastrawi==1.2.0
+snowballstemmer==2.2.0

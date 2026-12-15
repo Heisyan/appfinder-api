@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: appfinder-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt && python -m app.build_index
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: ALPHA
+        value: "0.8"
+      - key: BM25_K1
+        value: "1.2"
+      - key: BM25_B
+        value: "0.75"
+      - key: NAME_WEIGHT
+        value: "2"
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"
+      - key: API_KEY
+        generateValue: true
