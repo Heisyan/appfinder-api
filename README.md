@@ -69,9 +69,9 @@ Bila `API_KEY` diset, `/api/*` mewajibkan header `X-Api-Key`, dan header
 
 1. Ganti `data/corpus.csv` (skrip pengumpul data ada di `data/collect/`).
 2. Ubah `data/CORPUS_VERSION` (misalnya `2027-01-15`).
-3. Commit dan push ke `main`. CI menjalankan lint, tes, dan build index. Render lalu
-   membangun index baru dan beralih ke instance baru setelah `/healthz` sehat
-   (tanpa downtime). Versi baru tampil di `/healthz` dan `versi_korpus`.
+3. Commit dan push ke `main`. CI menjalankan lint, tes, dan build index. Lalu jalankan
+   **Factory rebuild** di Settings Space Hugging Face; index dibangun ulang dari `main`.
+   Versi baru tampil di `/healthz` dan `versi_korpus`.
 
 ## Evaluasi (P@5, P@10, MAP)
 
@@ -89,16 +89,23 @@ python -m eval.evaluate score   # tabel P@5, P@10, MAP untuk tfidf, bm25, bm25_r
 ruff check . && pytest -q
 ```
 
-## Deploy (Render)
+## Deploy (Hugging Face Spaces)
 
-`render.yaml` adalah Blueprint: web service Python paket Free di region Singapore,
-build `pip install -r requirements.txt && python -m app.build_index`, health check
-`/healthz`, dan auto-deploy dari `main` setelah CI lulus. `API_KEY` dibuat otomatis
-oleh Render; salin nilainya ke `SEARCH_API_KEY` di Vercel.
+Layanan berjalan di Space Hugging Face bertipe Docker (CPU basic, gratis). Repo Space
+hanya berisi dua file dari `deploy/hf-space/`: `README.md` (konfigurasi Space,
+`app_port: 7860`) dan `Dockerfile`. Dockerfile mengambil kode dari branch `main` repo
+GitHub ini, memasang dependensi, lalu membangun index saat build.
 
-Paket Free tidur setelah 15 menit tanpa trafik. Workflow `keepalive.yml` memanggil
-`/healthz` setiap 10 menit; isi repository variable `HEALTHZ_URL` dengan
-`https://<service>.onrender.com/healthz`. GitHub menonaktifkan workflow terjadwal
+- Kode baru di `main` tidak ter-deploy otomatis. Jalankan **Factory rebuild** di
+  Settings Space.
+- Isi Secret `API_KEY` di Settings Space dengan nilai yang sama seperti
+  `SEARCH_API_KEY` di Vercel. Buat nilainya dengan
+  `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+- URL layanan: `https://<user>-<space>.hf.space` (isi ke `SEARCH_API_URL` di Vercel).
+
+Space gratis tidur setelah sekitar 48 jam tanpa trafik. Workflow `keepalive.yml`
+memanggil `/healthz` tiap 6 jam; isi repository variable `HEALTHZ_URL` dengan
+`https://<user>-<space>.hf.space/healthz`. GitHub menonaktifkan workflow terjadwal
 setelah 60 hari tanpa aktivitas repo, jadi aktifkan lagi dari tab Actions bila perlu.
 
 Log berformat JSON per permintaan (metode, jalur, status, durasi, jumlah hasil), tanpa

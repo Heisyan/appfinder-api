@@ -1,11 +1,11 @@
 name: keepalive
 
-# Render's free plan sleeps after 15 idle minutes; a cold start takes longer than
-# the web app's 5 s timeout. Ping /healthz so the service stays warm.
-# Set the repository variable HEALTHZ_URL, e.g. https://appfinder-api.onrender.com/healthz
+# A free Hugging Face Space sleeps after about 48 idle hours, and waking it takes
+# far longer than the web app's 5 s timeout. Ping /healthz so it stays awake.
+# Set the repository variable HEALTHZ_URL, e.g. https://<user>-<space>.hf.space/healthz
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 jobs:
