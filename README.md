@@ -92,8 +92,8 @@ ruff check . && pytest -q
 
 Layanan berjalan sebagai Vercel Function (Python, FastAPI) di project Vercel tersendiri,
 terpisah dari frontend. Vercel menemukan `app` di `app/main.py`, memasang
-`requirements.txt`, lalu menjalankan build `python -m app.build_index` (lihat
-`[tool.vercel.scripts]` di `pyproject.toml`). Region function `sin1` (Singapura) diatur di
+`requirements.txt`, lalu menjalankan build `python -m app.build_index` (`buildCommand` di
+`vercel.json`). Region function `sin1` (Singapura) juga diatur di
 `vercel.json`. Setiap push ke `main` ter-deploy otomatis.
 
 - Isi environment variable `API_KEY` di project ini dengan nilai yang sama seperti
