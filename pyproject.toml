@@ -6,3 +6,6 @@ extend-exclude = ["data/collect"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.vercel.scripts]
+build = "python -m app.build_index"

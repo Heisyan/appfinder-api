@@ -69,9 +69,8 @@ Bila `API_KEY` diset, `/api/*` mewajibkan header `X-Api-Key`, dan header
 
 1. Ganti `data/corpus.csv` (skrip pengumpul data ada di `data/collect/`).
 2. Ubah `data/CORPUS_VERSION` (misalnya `2027-01-15`).
-3. Commit dan push ke `main`. CI menjalankan lint, tes, dan build index. Lalu jalankan
-   **Factory rebuild** di Settings Space Hugging Face; index dibangun ulang dari `main`.
-   Versi baru tampil di `/healthz` dan `versi_korpus`.
+3. Commit dan push ke `main`. CI menjalankan lint, tes, dan build index, dan Vercel
+   membangun index baru saat deploy. Versi baru tampil di `/healthz` dan `versi_korpus`.
 
 ## Evaluasi (P@5, P@10, MAP)
 
@@ -89,24 +88,21 @@ python -m eval.evaluate score   # tabel P@5, P@10, MAP untuk tfidf, bm25, bm25_r
 ruff check . && pytest -q
 ```
 
-## Deploy (Hugging Face Spaces)
+## Deploy (Vercel)
 
-Layanan berjalan di Space Hugging Face bertipe Docker (CPU basic, gratis). Repo Space
-hanya berisi dua file dari `deploy/hf-space/`: `README.md` (konfigurasi Space,
-`app_port: 7860`) dan `Dockerfile`. Dockerfile mengambil kode dari branch `main` repo
-GitHub ini, memasang dependensi, lalu membangun index saat build.
+Layanan berjalan sebagai Vercel Function (Python, FastAPI) di project Vercel tersendiri,
+terpisah dari frontend. Vercel menemukan `app` di `app/main.py`, memasang
+`requirements.txt`, lalu menjalankan build `python -m app.build_index` (lihat
+`[tool.vercel.scripts]` di `pyproject.toml`). Region function `sin1` (Singapura) diatur di
+`vercel.json`. Setiap push ke `main` ter-deploy otomatis.
 
-- Kode baru di `main` tidak ter-deploy otomatis. Jalankan **Factory rebuild** di
-  Settings Space.
-- Isi Secret `API_KEY` di Settings Space dengan nilai yang sama seperti
-  `SEARCH_API_KEY` di Vercel. Buat nilainya dengan
+- Isi environment variable `API_KEY` di project ini dengan nilai yang sama seperti
+  `SEARCH_API_KEY` di project frontend. Buat nilainya dengan
   `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
-- URL layanan: `https://<user>-<space>.hf.space` (isi ke `SEARCH_API_URL` di Vercel).
-
-Space gratis tidur setelah sekitar 48 jam tanpa trafik. Workflow `keepalive.yml`
-memanggil `/healthz` tiap 6 jam; isi repository variable `HEALTHZ_URL` dengan
-`https://<user>-<space>.hf.space/healthz`. GitHub menonaktifkan workflow terjadwal
-setelah 60 hari tanpa aktivitas repo, jadi aktifkan lagi dari tab Actions bila perlu.
+- Isi `SEARCH_API_URL` di project frontend dengan domain production project ini.
+- Di Vercel, index dimuat sebelum permintaan pertama (bukan di thread latar), jadi cold
+  start sedikit lebih lambat tetapi tidak menjawab 503.
+- Rate limit disimpan di memori tiap instance, jadi batas 30/menit berlaku per instance.
 
 Log berformat JSON per permintaan (metode, jalur, status, durasi, jumlah hasil), tanpa
 isi query dan tanpa IP.

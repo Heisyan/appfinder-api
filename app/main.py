@@ -8,6 +8,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import os
 import sys
 import threading
 import time
@@ -227,4 +228,6 @@ def create_app(settings: Settings | None = None, *, load_in_background: bool = T
     return app
 
 
-app = create_app()
+# On Vercel each instance starts cold, so load the index before the first request
+# instead of answering 503 while a background thread loads it.
+app = create_app(load_in_background=os.getenv("VERCEL") != "1")
